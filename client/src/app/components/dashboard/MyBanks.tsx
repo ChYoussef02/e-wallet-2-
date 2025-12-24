@@ -9,11 +9,6 @@ export default function MyBanks({ fullName }: { fullName: string }) {
     <div className="w-80 p-6 border-l bg-white">
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-medium">Debit Card</h2>
-        <Link href="">
-        <Button variant="outline" className="bg-red-600 hover:bg-red-800 text-white" size="sm">
-          Withdraw Money
-        </Button>
-        </Link>
       </div>
       <div className="space-y-4">
         {/* Bank Card Design */}

@@ -17,7 +17,7 @@ export class PaymentService {
   constructor(private readonly config:ConfigService , private readonly walletService : WalletService,){}
   async initiatePayment(paymentDto: PaymentDto): Promise<PaymentResponseDto> {
     try {
-      console.log('Sending paymentDto:', JSON.stringify(paymentDto, null, 2));
+      console.log('Sending paymentDto:', paymentDto)
       const response = await axios.post(
         `${this.konnectBaseUrl}/init-payment`,
         paymentDto,
@@ -26,10 +26,11 @@ export class PaymentService {
       const { orderId, amount, email } = paymentDto;
 
       // 3️⃣ Update User Wallet Balance in Your Database
-      const parsedOrderId = parseInt(orderId, 10);
+
+     const parsedOrderId = Number(orderId); console.log(parsedOrderId);
       console.log("start updating wallet ... ");
 
-     // await this.walletService.updateBalance(parsedOrderId, amount);
+      await this.walletService.updateBalance(parsedOrderId, amount);
 
       console.log(`✅ Wallet updated for user ${email} with amount ${amount}`);
       console.log('Response data:', response.data);

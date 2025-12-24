@@ -9,17 +9,22 @@ import {
 } from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import {  PaymentDto, PaymentResponseDto } from './dto/payment.dto';
+import { Public } from 'src/auth/decorator/public.decorator';
 
 @Controller('payments')
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
+
+
+  @Public()
   @Post('initiate')
   async initiatePayment(
     @Body() body: { firstName: string; lastName: string; email: string; phoneNumber: string; amount: number ; userId : string }
   ): Promise<PaymentResponseDto> {
     try {
-      console.log('Received user data:', JSON.stringify(body, null, 2));
-
+      console.log('Received user data:', body);
+      console.log("user Id", typeof(body.userId));
+      console.log(process.env.RECEIVER_WALLET_ID)
       const paymentPayload = {
         receiverWalletId: process.env.RECEIVER_WALLET_ID,
         token: 'TND',
@@ -29,7 +34,7 @@ export class PaymentController {
         acceptedPaymentMethods: ['wallet', 'bank_card', 'e-DINAR'],
         lifespan: 10,
         checkoutForm: true,
-        addPaymentFeesToAmount: true,
+        addPaymentFeesToAmount: false,
         firstName: body.firstName,
         lastName: body.lastName,
         phoneNumber: body.phoneNumber,
@@ -51,6 +56,8 @@ export class PaymentController {
     }
   }
 
+
+  @Public()
   @Get(':paymentId')
   async getPaymentDetails(@Param('paymentId') paymentId: string): Promise<any> {
     try {

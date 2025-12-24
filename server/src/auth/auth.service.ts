@@ -10,6 +10,7 @@ import { WalletService } from 'src/wallet/wallet.service';
 import { TwilioService } from 'src/twilio/twilio.service';
 import { Twilio } from 'twilio';
 import { randomInt } from 'crypto';
+import { Role } from './enums/roles.enum';
 
 @Injectable()
 export class AuthService {
@@ -50,6 +51,7 @@ export class AuthService {
         email: dto.email,
         hash: hash,
         phoneNumber: dto.phoneNumber,
+        role: dto.role,
       });
 
       await this.userRepository.save(user);
@@ -77,8 +79,8 @@ export class AuthService {
     const pwMatches = await argon.verify(user.hash, dto.password);
     if (!pwMatches) throw new ForbiddenException('Invalid credentials');
 
-   // const { verificationId } = await this.sendVerificationCode(user);
-     // console.log(verificationId)
+ // const { verificationId } = await this.sendVerificationCode(user);
+    // console.log(verificationId)
 
 
 
@@ -106,7 +108,9 @@ export class AuthService {
 
     return { access_token: token };
   }
-
+  async validateUserById(id: number): Promise<User | null> {
+    return this.userRepository.findOne({ where: { id } });
+  }
 
   async verifySms(phoneNumber: string, code: string) {
     const user = await this.userRepository.findOne({ where: { phoneNumber } });
@@ -142,24 +146,32 @@ export class AuthService {
 
   async getTotalUserCount(): Promise<number> {
     const count = await this.userRepository.count(); // Count all users
-    return count;
+    return count -1;
   }
 
-  async getUsersWithPagination(page: number, limit: number): Promise<{ users: User[], totalCount: number }> {
-    // Calculate the offset based on the page number and limit
-    const offset = (page - 1) * limit;
+  async getUsersWithPagination(
+    page: number,
+    limit: number,
+    search?: string
+  ): Promise<{ users: User[]; totalCount: number }> {
+    const query = this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.wallet', 'wallet')
+      .skip((page - 1) * limit)
+      .where({ role: Role.USER })
+      .take(limit);
 
-    // Query the users with pagination and return the total count of users
-    const [users, totalCount] = await this.userRepository.findAndCount({
-      skip: offset,
-      take: limit,
-    });
+    if (search) {
+      query.where(
+        'user.fullName ILIKE :search OR user.email ILIKE :search OR user.phoneNumber ILIKE :search',
+        { search: `%${search}%` }
+      );
+    }
 
-    return {
-      users,
-      totalCount, // The total number of users in the database
-    };
+    const [users, totalCount] = await query.getManyAndCount();
+    return { users, totalCount };
   }
+
 
 
 

@@ -1,18 +1,20 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, EntityManager } from 'typeorm';
 import { Wallet } from './entity/wallet.entity';
 import { User } from 'src/user/entities/user.entities';
 import { Transaction } from './dto/transaction.entities';
 import { Notification } from '../notification/entity/notification.entity';
-import { CreateWalletDto } from './dto/create-wallet.dto';
-import { UpdateBalanceDto } from './dto/update-balance.dto';
 import { SendMoneyDto } from './dto/send-money.dto';
 import { TransactionResponseDto } from './dto/transaction-response.dto';
 import { NotificationService } from 'src/notification/notification.service';
 import { TransactionFee } from './entity/transaction-fee.entity';
 import { TransactionVolume } from './entity/transaction-volume.entity';
 import { TotalBalance } from './entity/total-balance.entity';
+import { FeeStructure} from '../feeManagement/entity/feeStructure.entity';
+import axios from "axios"
+import { Role } from 'src/auth/enums/roles.enum';
+
 
 
 @Injectable()
@@ -32,6 +34,10 @@ export class WalletService {
     private readonly transactionVolumeRepository: Repository<TransactionVolume>,
     @InjectRepository(TotalBalance)
     private readonly totalBalanceRepository: Repository<TotalBalance>,
+    @InjectRepository(FeeStructure)
+    private readonly feeStructureRepository: Repository<FeeStructure>,
+
+
 
   ) {}
 
@@ -49,12 +55,12 @@ export class WalletService {
     if (!wallet) {
       throw new NotFoundException('Wallet not found');
     }
-    return wallet.balance;
+    return wallet.balance / 1000;
   }
 
-  async updateBalance(userId: number, amount: number): Promise<Wallet> {
+  async updateBalance(parsedOrderId: number, amount: number): Promise<Wallet> {
     const wallet = await this.walletRepository.findOne({
-      where: { user: { id: userId } },
+      where: { user: { id: parsedOrderId } },
       relations: ['user'],
     });
 
@@ -63,41 +69,78 @@ export class WalletService {
     }
 
     // Update the wallet balance
-    wallet.balance += amount;
-    await this.walletRepository.save(wallet);
+    wallet.balance = Number(wallet.balance) + Number(amount);     console.log("wallet :",wallet)
+     await this.walletRepository.save(wallet);
 
-    // Now update the ChargeVolume entity to accumulate the total charges
-    let chargeVolumeRecord = await this.dataSource.getRepository(TotalBalance).findOne({});
+     const fundingTransaction = this.transactionRepository.create({
+      owner: wallet.user.id,
+      receiverWalletId: wallet.walletId,
+      receiverEmail: wallet.user.email,
+      amount : amount / 1000,
+      status: 'SUCCESS',
+      category: 'Funding Wallet',
+      date: new Date(),
+    });
+      await this.transactionRepository.save(fundingTransaction);
+      console.log("this is the ammount in update total balance",amount)
+      const totalBalanceRepo = this.dataSource.getRepository(TotalBalance);
+      let chargeVolumeRecord = await totalBalanceRepo.findOne({ where: { id: 6 } });
 
-    // If no charge volume record exists, create a new one
-    if (!chargeVolumeRecord) {
-      chargeVolumeRecord = new TotalBalance();
-      chargeVolumeRecord.totalCharges = 0; // Initialize with 0
-    }
+      if (!chargeVolumeRecord) {
+        // Create new record if it doesn't exist
+        chargeVolumeRecord = totalBalanceRepo.create({
+          id: 6,
+          totalCharges: amount,
+        });
+      } else {
+        // Update the totalCharges by adding the new amount
+        chargeVolumeRecord.totalCharges += amount;
+      }
 
-    // Add the current amount to the total charges
-    chargeVolumeRecord.totalCharges += amount;
+      // Save the record (either new or updated)
+      await totalBalanceRepo.save(chargeVolumeRecord);
 
-    // Save the updated charge volume record
-    await this.dataSource.getRepository(TotalBalance).save(chargeVolumeRecord);
+
 
     return wallet;
   }
 
 
   async sendMoney(sendMoneyDto: SendMoneyDto): Promise<boolean> {
-    const { userId, amount, recipientIdentifier } = sendMoneyDto;
-    const transactionFee = 1; // $1 fee
+    const { userId, amount, recipientIdentifier , note } = sendMoneyDto;
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    console.log('dto :', sendMoneyDto);
+
+    // Security check
+    if (amount >500000) {
+      throw new Error(`you cant transfer this amount : ${amount} its more than 5000`);
+    }
+
+    // Fee setup
+    const activeFee = await queryRunner.manager.findOne(FeeStructure, {
+      where: {
+        active: true,
+        appliesTo: 'transfers',
+      },
+    });
+
+    let transactionFee = 0;
+
+    if (activeFee) {
+      if (activeFee.type === 'percentage') {
+        transactionFee = (amount * activeFee.value) / 100;
+      } else if (activeFee.type === 'fixed') {
+        transactionFee = activeFee.value;
+      } else {
+        throw new Error(`Unsupported fee type: ${activeFee.type}`);
+      }
+    }
 
     if (!recipientIdentifier || !amount) {
       throw new BadRequestException('Recipient identifier and amount are required');
     }
-
-
-
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
 
     try {
       const senderWallet = await queryRunner.manager.findOne(Wallet, {
@@ -128,7 +171,6 @@ export class WalletService {
         throw new ForbiddenException('Your account is frozen and cannot perform transactions');
       }
 
-
       let receiverWallet: Wallet;
       const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(recipientIdentifier);
       const isPhoneNumber = /^[0-9\+\-\(\)\s]*$/.test(recipientIdentifier);
@@ -155,29 +197,103 @@ export class WalletService {
         throw new BadRequestException('Insufficient funds');
       }
 
-      senderWallet.balance -= totalDeduction; // Deduct amount + fee
-      receiverWallet.balance += amount; // Only transfer the intended amount
+      senderWallet.balance -= totalDeduction;
+      receiverWallet.balance += amount;
 
       await queryRunner.manager.save(senderWallet);
       await queryRunner.manager.save(receiverWallet);
 
-      // Create transaction records
+      // RISK SCORING ------------------------------------------
+      const currentHour = new Date().getHours();
+      const weekday = new Date().getDay();
+
+      const previousTransactions = await this.transactionRepository.find({
+        where: { owner: senderWallet.user.id },
+        order: { date: 'DESC' },
+        take: 5,
+      });
+
+      const previousAmounts = previousTransactions.map(tx => tx.amount);
+      const knownIPs = previousTransactions.map(t => t.ipAddress).filter(ip => ip);
+      const knownDevices = previousTransactions.map(t => t.deviceId).filter(dev => dev);
+
+      const recipientCount = await this.transactionRepository.count({
+        where: { receiverEmail: receiverWallet.user.email },
+      });
+
+      const fraudPayload = {
+        amount,
+        balance: senderWallet.balance,
+        hour: currentHour,
+        weekday: weekday,
+        category: 'transfer',
+        ipAddress: sendMoneyDto.ipAddress,
+        deviceId: sendMoneyDto.deviceId,
+        recipient_count: recipientCount,
+        previous_amounts: previousAmounts.length > 0 ? previousAmounts : [0],
+        knownIPs: knownIPs.length > 0 ? knownIPs : ['unknown'],
+        knownDevices: knownDevices.length > 0 ? knownDevices : ['unknown'],
+      };
+
+      const response = await axios.post('http://localhost:8000/predict', fraudPayload);
+      const riskScore = response.data.risk_score;
+      const isFlagged = riskScore > 70;
+
+      if (riskScore > 85) {
+        const blockedTransaction = this.transactionRepository.create({
+          owner: senderWallet.user.id,
+          senderWalletId: senderWallet.walletId,
+          receiverWalletId: receiverWallet.walletId,
+          receiverEmail: receiverWallet.user.email,
+          amount,
+          category: 'Blocked Transfer',
+          date: new Date(),
+          ipAddress: sendMoneyDto.ipAddress,
+          deviceId: sendMoneyDto.deviceId,
+          score: riskScore,
+          flagged: isFlagged,
+          senderName: senderWallet.user.fullName,
+        });
+
+        await queryRunner.manager.save(blockedTransaction);
+
+        const admin = await queryRunner.manager.findOne(User, {
+          where: { role: Role.ADMIN },
+        });
+
+        if (admin) {
+
+
+          this.notificationService.createNotification(admin.id, `⚠️ High-risk transaction blocked for user ${senderWallet.user.email} (Risk Score: ${riskScore})`);
+          this.notificationService.createNotification(senderWallet.user.id, `⚠️ Your transaction has been blocked due to security issues  (Risk Score: ${riskScore}) please confirm if thats you from e-mail confirmation`);
+
+        }
+
+        await queryRunner.commitTransaction();
+        return false;
+      }
+
       const senderTransaction = this.transactionRepository.create({
         owner: senderWallet.user.id,
         senderWalletId: senderWallet.walletId,
         receiverWalletId: receiverWallet.walletId,
         receiverEmail: receiverWallet.user.email,
-        amount,
+        amount : amount/1000,
         status: 'SUCCESS',
         category: 'Transfer',
         date: new Date(),
+        ipAddress: sendMoneyDto.ipAddress,
+        deviceId: sendMoneyDto.deviceId,
+        score: riskScore,
+        flagged: isFlagged,
+        senderName: senderWallet.user.fullName,
       });
 
       const receiverTransaction = this.transactionRepository.create({
         senderWalletId: senderWallet.walletId,
         receiverWalletId: receiverWallet.walletId,
         receiverEmail: receiverWallet.user.email,
-        amount,
+        amount : amount/1000,
         status: 'SUCCESS',
         category: 'Deposit',
         date: new Date(),
@@ -186,65 +302,43 @@ export class WalletService {
 
       await queryRunner.manager.save([senderTransaction, receiverTransaction]);
 
-       // working on the total fees for the Admin dashboard
+      // Update total fees
       let feeRecord = await queryRunner.manager
-      .createQueryBuilder(TransactionFee, 'fee')
-      .getOne();
-    console.log(feeRecord, typeof(feeRecord))
-    // If no record exists, create a new one
-    if (!feeRecord) {
-      feeRecord = new TransactionFee();
-      feeRecord.totalFeesCollected = 0;  // Initialize with 0 if no record is found
-    }
-     console.log("transaction Fee and the type",transactionFee , typeof(transactionFee))
+        .createQueryBuilder(TransactionFee, 'fee')
+        .getOne();
 
-     console.log("feerecord.totalfees and his type ",feeRecord.totalFeesCollected,typeof(feeRecord.totalFeesCollected))
+      if (!feeRecord) {
+        feeRecord = new TransactionFee();
+        feeRecord.totalFeesCollected = 0;
+      }
 
-     feeRecord.totalFeesCollected = Number(feeRecord.totalFeesCollected);
+      feeRecord.totalFeesCollected = Number(feeRecord.totalFeesCollected) + Number(transactionFee);
+      await queryRunner.manager.save(feeRecord);
 
-     // Add the transaction fee to the existing total
-    feeRecord.totalFeesCollected += transactionFee;  // Add the current transaction fee
+      // Update total transaction volume
+      let volumeRecord = await queryRunner.manager
+        .createQueryBuilder(TransactionVolume, 'volume')
+        .getOne();
 
-    // Save the updated record
-    await queryRunner.manager.save(feeRecord);
+      if (!volumeRecord) {
+        volumeRecord = new TransactionVolume();
+        volumeRecord.totalTransactionVolume = 0;
+      }
 
-
-    //transaction volume for the admin dashboard
-
-    let volumeRecord = await queryRunner.manager
-    .createQueryBuilder(TransactionVolume, 'volume')
-    .getOne();
-  if (!volumeRecord) {
-    volumeRecord = new TransactionVolume();
-    volumeRecord.totalTransactionVolume = 0;
-  }
-  volumeRecord.totalTransactionVolume = Number(volumeRecord.totalTransactionVolume);
-  volumeRecord.totalTransactionVolume += amount; // Add the transaction amount
-  await queryRunner.manager.save(volumeRecord);
+      volumeRecord.totalTransactionVolume = Number(volumeRecord.totalTransactionVolume) + amount;
+      await queryRunner.manager.save(volumeRecord);
 
 
 
-
-
-
-
-    // Create and store notification in DB
-      const notification = this.notificationRepository.create({
-        receiver: receiverWallet.user,
-        message: `You received $${amount} from ${senderWallet.user.email || senderWallet.user.phoneNumber}`,
-        isRead: false,
-        createdAt: new Date(),
-      });
-
-      await queryRunner.manager.save(notification);
-
-      // Send SSE notification to recipient
-      this.notificationService.sendNotification(
+      this.notificationService.createNotification(
         receiverWallet.user.id,
-        notification
+        `You received TND ${amount} from ${senderWallet.user.email || senderWallet.user.phoneNumber}` +
+          (note ? `\n Sender has left a note: ${note}` : "")
       );
 
-      // Commit transaction if everything is successful
+
+
+
       await queryRunner.commitTransaction();
       return true;
     } catch (error) {
@@ -253,7 +347,8 @@ export class WalletService {
     } finally {
       await queryRunner.release();
     }
-}
+  }
+
 
 
 async getTotalFees(): Promise<number> {
@@ -266,7 +361,7 @@ async getTransactionVolume(): Promise<number> {
   if (!volumeRecord) {
     return 0; // Return 0 if no record exists
   }
-  return volumeRecord.totalTransactionVolume; // Return the totalTransactionVolume value
+  return volumeRecord.totalTransactionVolume /1000; // Return the totalTransactionVolume value
 }
 
 async getTotalBalance(): Promise<number> {
@@ -274,7 +369,7 @@ async getTotalBalance(): Promise<number> {
   if (!totalBalance) {
     return 0; // Return 0 if no record exists
   }
-  return totalBalance.totalCharges; // Return the totalTransactionVolume value
+  return totalBalance.totalCharges / 1000;
 }
 
 
@@ -285,6 +380,7 @@ async getTotalBalance(): Promise<number> {
   ): Promise<TransactionResponseDto> {
     const [transactions, totalTransactions] = await this.transactionRepository.findAndCount({
       where: { owner: userId },
+      order: { date: "DESC" },
       skip,
       take: limit,
     });
@@ -302,9 +398,104 @@ async getTotalBalance(): Promise<number> {
   async getRecentTransactions(userId: number): Promise<Transaction[]> {
     return this.transactionRepository.find({
       where: { owner: userId },
-      order: { date: "DESC" }, // Sort by newest first
-      take: 4, // Limit to 3 transactions
+      order: { date: "DESC" },
+      take: 4,
     });
+  }
+
+
+
+
+  async getFlaggedTransactions(
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+  ): Promise<{ transactions: Transaction[]; totalCount: number }> {
+    const queryBuilder = this.transactionRepository.createQueryBuilder('transaction');
+
+    // Apply the search filter if provided
+    if (search) {
+      queryBuilder.andWhere(
+        '(transaction.senderName LIKE :search )',
+        { search: `%${search}%` },
+      );
+    }
+
+    // Apply the flagged filter
+    queryBuilder.andWhere('transaction.flagged = :flagged', { flagged: true });
+
+
+    // Get the total count of flagged transactions
+    const totalCount = await queryBuilder.getCount();
+
+    // Get the transactions for the current page
+    const transactions = await queryBuilder.orderBy('transaction.date', 'DESC')
+
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+
+
+    return {
+      transactions,
+      totalCount,
+    };
+  }
+
+  async withdraw(userId: number, amount: number): Promise<boolean> {
+    // Start a transaction
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      // Check if user exists
+      const wallet = await queryRunner.manager.findOne(Wallet, { where: { userId }, relations: ["user"] });
+
+      if (!wallet) {
+        throw new NotFoundException("Wallet not found for this user");
+      }
+
+      // Check if user has enough balance
+      if (wallet.balance < amount) {
+        throw new Error("Insufficient balance");
+      }
+
+      // Deduct the amount from the wallet balance
+      wallet.balance -= amount;
+      await queryRunner.manager.save(wallet);  // Saving the wallet
+
+      // Create the transaction record
+      const transaction = queryRunner.manager.create(Transaction, {
+        senderWalletId: wallet.walletId,
+        receiverWalletId: wallet.walletId,
+        receiverEmail: wallet.user.email,
+        amount,
+        status: "SUCCESS",
+        category: "Withdraw",
+        date: new Date(),
+        owner: wallet.user.id,
+      });
+
+      await queryRunner.manager.save(transaction);
+
+      await queryRunner.commitTransaction();
+
+      return true;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+
+  }
+
+
+  async getTransactionCount(): Promise<number> {
+    const count = await this.transactionRepository.count();
+    console.log("count transactions : ", count )
+    return count;
   }
 
 }

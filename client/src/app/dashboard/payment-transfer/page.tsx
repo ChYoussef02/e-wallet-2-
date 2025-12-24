@@ -7,8 +7,8 @@ export default function PaymentTransfer() {
 
 
   const [recipientIdentifier, setRecipientIdentifier] = useState("");
-  const [amount, setAmount] = useState(0);
-  const [note, setNote] = useState("");
+  const [amount, setAmount] = useState(5000);
+  const [note, setNote] = useState(""); // lezm todhhor fel notification au moin
   const [isLoading, setIsLoading] = useState(false);
 
 
@@ -23,8 +23,17 @@ export default function PaymentTransfer() {
     const decodedToken: any = jwtDecode(token);
         const userId = decodedToken?.id
 
+
+
+
+
+
     if (! recipientIdentifier|| !amount) {
       toast.error("Please fill in all required fields.");
+      return;
+    }
+    if(amount < 5000) {
+      toast.error("you cant send inferiour amount to 5000 millimes wich is 5 TND ")
       return;
     }
 
@@ -32,6 +41,13 @@ export default function PaymentTransfer() {
 
     try {
       console.log(userId)
+
+      const ipData = await fetch("https://api.ipify.org?format=json");
+    const { ip } = await ipData.json();
+    const deviceId = navigator.userAgent;
+    console.log("ip : " ,ip , "device Id :" ,deviceId);
+
+
       const response = await fetch("http://localhost:5000/wallet/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" ,
@@ -41,6 +57,8 @@ export default function PaymentTransfer() {
           amount,
           note,
           userId,
+          ipAddress: ip,
+          deviceId: deviceId,
 
         }),
       });

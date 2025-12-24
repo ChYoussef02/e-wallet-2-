@@ -1,4 +1,4 @@
-/* import { Injectable } from '@nestjs/common';
+ import { Injectable } from '@nestjs/common';
 import { AuthService } from '../auth.service';
 import { Role } from '../enums/roles.enum';
 import { AuthDto } from '../dto';
@@ -19,7 +19,7 @@ export class CreateAdminSeed {
         email: adminEmail,
         password: 'admin123',
         phoneNumber: '1234567890',
-        role:"admin"
+        role: Role.ADMIN,
       };
 
       try {
@@ -33,4 +33,3 @@ export class CreateAdminSeed {
     }
   }
 }
-*/

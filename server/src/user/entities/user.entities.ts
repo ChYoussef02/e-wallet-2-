@@ -1,3 +1,4 @@
+import { Role } from 'src/auth/enums/roles.enum';
 import { Notification } from 'src/notification/entity/notification.entity';
 import { Wallet } from 'src/wallet/entity/wallet.entity';
 import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, OneToMany } from 'typeorm';
@@ -30,8 +31,8 @@ export class User {
   @Column({ nullable: true })
   verificationId: string | null;
 
-  @Column({ type: 'enum', enum: ['user', 'admin'], default: 'user' })
-  role: string;
+  @Column({ type: 'enum', enum: ['user', 'admin'], default: Role.USER })
+  role: Role;
 
   @Column({ default: false })
   isFrozen: boolean;

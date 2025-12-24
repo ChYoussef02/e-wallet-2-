@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsPositive, IsString, Matches } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Matches } from 'class-validator';
 
 export class SendMoneyDto {
   @IsNumber()
@@ -21,4 +21,10 @@ export class SendMoneyDto {
     { message: 'Recipient identifier must be a valid email or phone number' }
   )
   recipientIdentifier: string;
+  @IsOptional()
+  @IsString()
+  ipAddress?: string;
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
 }

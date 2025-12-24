@@ -16,7 +16,7 @@ export class ChatService {
 
   constructor(private readonly config:ConfigService) {
     const apiKey = config.getOrThrow<string>("GEMINI_API_KEY");
-   // this.loadFAQ();
+    this.loadFAQ();
 
     this.genAI = new GoogleGenerativeAI(apiKey);
     this.model = this.genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
@@ -60,7 +60,7 @@ const prompt = `You are a helpful AI assistant for an E-wallet app that allows u
 - The app is **compatible with Android and iOS devices**, as long as they meet the system requirements.
 - Users can **contact customer support** via:
   📧 Email: support@E-wallet.com
-  📞 Phone: +21650456573
+  📞 Phone: +1 234 567 890
 - Users can add funds to their wallet using **Konnect** by selecting 'Recharge' and following the instructions.
 
 ### 🎯 Instructions:

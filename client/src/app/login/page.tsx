@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import Image from "next/image";
 import logimg from "@/app/assets/loginimg.png";
 import  Link  from "next/link";
+import { jwtDecode } from "jwt-decode";
 
 export default function Login() {
 
@@ -28,14 +29,24 @@ export default function Login() {
 
       if (response.ok) {
         const data = await response.json();
-
+    console.log("response data : ",data)
         // Store user data and token in localStorage
         localStorage.setItem("token", data.access_token);
         localStorage.setItem("verificationId", data.verificationId);
         toast.success("Login successful! Verification code sent!");
+          const decodedToken: any = jwtDecode(data.access_token);
+          const role = decodedToken?.role;
+         // if we are working with sms  setTimeout(() => router.push("/smsverification"), 300);
+         // if we are working on testing
+       if (role === "admin") {
+          // Redirect to /admin if the user is an admin
+          setTimeout(() => router.push("/admin"), 300);
+        } else {
+                  // Redirect to SMS verification page
 
-        // Redirect to SMS verification page
-        setTimeout(() => router.push("/dashboard/main"), 300);
+          setTimeout(() => router.push("/dashboard/main"), 300);
+        }
+
       } else {
         const errorText = await response.text();
         let errorMessage = "Invalid credentials.";

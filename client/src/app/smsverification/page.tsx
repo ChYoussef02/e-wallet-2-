@@ -14,14 +14,25 @@ import {
   InputOTPSeparator,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { Input } from "@/components/ui/input";
+import { jwtDecode } from "jwt-decode";
 
 export default function VerificationForm() {
   const router = useRouter();
   const [verificationCode, setVerificationCode] = useState("");
 
+  const token = localStorage.getItem("token");
+     if (!token) {
+      return alert("no token found")
+     }
+
+     const decodedToken: any = jwtDecode(token);
+     const phoneNumber = decodedToken?.phoneNumber;
+
   const handleVerify = async () => {
-    const userData = JSON.parse(localStorage.getItem("user") || "{}");
-    const phoneNumber = userData.phoneNumber;
+
+
+
     const verificationId = localStorage.getItem("verificationId");
 
     if (!verificationId || !phoneNumber) {
@@ -41,7 +52,17 @@ export default function VerificationForm() {
 
       if (response.ok) {
         toast.success("Verification successful!");
-        setTimeout(() => router.push("/dashboard/main"), 300);
+        const role = decodedToken?.role;
+
+        if (role === "admin") {
+          // Redirect to /admin if the user is an admin
+          setTimeout(() => router.push("/admin"), 300);
+        } else {
+                  // Redirect to SMS verification page
+
+          setTimeout(() => router.push("/dashboard/main"), 300);
+        }
+
       } else {
         toast.error("Invalid verification code.");
       }
@@ -98,8 +119,7 @@ export default function VerificationForm() {
           </div>
 
           <div className="space-y-4">
-            {/* OTP Input */}
-            <InputOTP
+          <InputOTP
   maxLength={6}
   onChange={setVerificationCode}
   value={verificationCode}
@@ -135,6 +155,8 @@ export default function VerificationForm() {
     />
   </InputOTPGroup>
 </InputOTP>
+
+
 
 
             <Button

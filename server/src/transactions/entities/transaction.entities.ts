@@ -28,6 +28,16 @@ export class Transaction {
     @Column()
     date : Date
 
+    @Column({ nullable: true })
+    ipAddress: string;
+
+    @Column({ nullable: true })
+    deviceId: string;
+
+    @Column({ type: 'float', nullable: true })
+    score: number;
+
+
   @ManyToOne(() => Wallet, (wallet) => wallet.transactions, { onDelete: 'CASCADE'  })
   wallet: Wallet;
 }

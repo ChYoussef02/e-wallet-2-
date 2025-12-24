@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { BanknoteIcon, LinkIcon } from "lucide-react";
 import {jwtDecode} from "jwt-decode";
+import { toast } from "react-toastify";
 
 export default function ConnectBank() {
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState("5000");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,24 +33,25 @@ export default function ConnectBank() {
     }
 
 
-// const userData = JSON.parse(localStorage.getItem("user") || "{}");
     if (!amount || !firstName || !lastName || !email || !phoneNumber) {
       alert("Please fill in all required fields.");
       return;
     }
-
+    if(amount < "5000"){
+      alert('you can charge 5 TND at minimum ')
+    }
     setLoading(true);
     try {
         const response = await fetch("http://localhost:5000/payments/initiate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              amount,
+              amount : Number(amount),
               firstName,
               lastName,
               phoneNumber,
               email,
-              userId ,
+              userId : String(userId) ,
             }),
 
           });

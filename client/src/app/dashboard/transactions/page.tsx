@@ -91,31 +91,28 @@ export default function TransactionHistoryPage() {
           <h1 className="text-2xl font-semibold text-[#101828]">Transaction history</h1>
           <p className="text-[#667085]">Gain Insights and Track Your Transactions Over Time</p>
         </div>
-        <Button variant="outline" className="gap-2">
-          <Bank className="w-4 h-4" />
-          Select Account
-        </Button>
+
       </div>
 
       <div className="bg-[#1570ef] text-white rounded-xl p-6 mb-8">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <h2 className="text-2xl font-semibold mb-1">Chase</h2>
-            <p className="text-[#fff]/80">Chase Growth Savings Account</p>
+            <h2 className="text-2xl font-semibold mb-1">Transactions </h2>
+            <p className="text-[#fff]/80">Chase The Growth Of Your Account</p>
           </div>
           <div className="text-right">
             <p className="text-sm mb-1">Current Balance</p>
-            <p className="text-2xl font-semibold">${balance}</p>
+            <p className="text-2xl font-semibold">TND {balance.toLocaleString(undefined, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })}</p>
           </div>
         </div>
       </div>
 
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-lg font-semibold text-[#101828]">Transaction history</h3>
-        <Button variant="outline" className="gap-2">
-          <History className="w-4 h-4" />
-          Apply filter
-        </Button>
+
       </div>
 
       <div className="bg-white rounded-lg border border-[#EAECF0] overflow-hidden">

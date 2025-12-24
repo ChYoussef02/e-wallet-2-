@@ -5,6 +5,7 @@ import logimg from "@/app/assets/loginimg.png";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
+import Link from "next/link";
 
 export default function Signup() {
   const router = useRouter();
@@ -145,6 +146,12 @@ export default function Signup() {
               Sign-Up
             </button>
           </form>
+          <p className="mt-4 text-center text-gray-600">
+          {"if you have  an account click "}
+            <Link href="/login" className="text-blue-600 hover:underline">
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
     </div>

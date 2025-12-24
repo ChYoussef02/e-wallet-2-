@@ -1,28 +1,40 @@
- /* import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { Role } from '../enums/roles.enum';
-import { Request } from 'express';
-
-interface UserRequest extends Request {
-  user: { id: number; email: string; role: Role };
-}
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Role } from "../enums/roles.enum";
+import { Reflector } from "@nestjs/core";
+import { JwtService } from "@nestjs/jwt";
+import { AuthService } from "../auth.service";
 
 @Injectable()
-export class RolesGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
+export class JwtRolesGuard  {
+  constructor(
+    private jwtService: JwtService,
+    private reflector: Reflector,
+    private authService: AuthService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.get<Role[]>('roles', context.getHandler());
-    if (!requiredRoles) return true;
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+    const requiredRoles = this.reflector.getAllAndOverride<Role[]>('roles', [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
-    const request = context.switchToHttp().getRequest<UserRequest>();
-    const user = request.user;
+    const authHeader = request.headers['authorization'];
+    if (!authHeader?.startsWith('Bearer ')) {
+      throw new UnauthorizedException('Missing or invalid token');
+    }
 
-    if (!user || !user.role || !requiredRoles.includes(user.role)) {
-      throw new ForbiddenException('You do not have permission to access this resource');
+    const token = authHeader.split(' ')[1];
+    const payload = this.jwtService.verify(token);
+    const user = await this.authService.validateUserById(payload.id);
+
+    if (!user) throw new UnauthorizedException('User not found');
+    request.user = user;
+
+    if (requiredRoles && !requiredRoles.includes(user.role)) {
+      throw new ForbiddenException('Access denied: Insufficient role');
     }
 
     return true;
   }
 }
-*/

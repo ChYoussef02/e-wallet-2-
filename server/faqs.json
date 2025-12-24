@@ -1,7 +1,7 @@
 [{
     "question": "What is E-wallet ?",
     "answer":
-      "E-walllet is an  app that allows you to store money, make payments, and perform other financial transactions electronically through your mobile device."
+      "E-walllet is an  app that allows you to store money, make payments, and perform other financial transactions electronically through your mobile device or this website."
   },
   { "question": "How to Download the E-Wallet App ?",
    "answer": "You can download the CashEase E-wallet app from the Google Play Store for Android devices and the Apple App Store for iOS devices. Simply search for E-wallet, install the app, and follow the setup instructions to create your account." },
@@ -15,6 +15,20 @@
   {
     "question": "How do I check my transaction history?",
     "answer": "Go to the 'Transactions' section in the app to view all your past transactions."
+  },
+  {
+    "question": "Can I send money using a phone number?",
+    "answer": "Yes, you can transfer money to any user by entering their registered phone number in the 'Send Money' section."
+  },
+  {
+    "question": "Are there any fees for sending money?",
+    "answer": "Most transfers within the E-wallet ecosystem are free. For external transfers (like to a bank account), small fees may apply depending on the transaction type."
+  },
+  {
+    "question": "How can I recharge my  E-wallet?",
+    "answer": "You can recharge your  E-wallet exclusively through Konnect. Konnect supports various payment methods, including bank cards, e-DINAR, Flouci, and wallet-to-wallet transfers. To recharge, navigate to the 'Recharge' section in the CashEase app, select 'Konnect' as your payment method, enter the desired amount, and follow the on-screen instructions to complete the transaction."
   }
+
+
 
 ]

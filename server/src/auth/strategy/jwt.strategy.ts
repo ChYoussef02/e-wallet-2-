@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -19,15 +19,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(payload: { sub: number; email: string , role:string }) {
-    const user = await this.userRepository.findOne({ where: { id: payload.sub } });
+  async validate(payload: { id: number; email: string , role:string }) {
+
+    const user = await this.userRepository.findOne({ where: { id: payload.id } ,
+      select: ['id', 'email', 'role'],});
+
+
 
     if (!user) {
-      return "UnauthorizedException()";
+      throw new UnauthorizedException('User not found');
     }
 
 
 
-    return { id: payload.sub, email: payload.email, role: payload.role };
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
   }
 }

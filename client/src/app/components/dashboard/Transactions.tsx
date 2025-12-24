@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
   }
 
 
-export default function Transactions({ balance, userId }: { balance: number; userId: number }) {
+export default function Transactions({ balance, userId,fullName }: { balance: number; userId: number ; fullName:string }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const token = localStorage.getItem("token");
 
@@ -44,16 +44,16 @@ export default function Transactions({ balance, userId }: { balance: number; use
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="bg-[#0179fe] text-white w-10 h-10 rounded-full flex items-center justify-center font-medium">
-              Y
+             {fullName[0].toUpperCase()}
             </div>
             <div>
               <h3 className="font-medium">Latest Transactions</h3>
-              <div className="text-[#0179fe] font-medium">${balance}</div>
+              <div className="text-[#0179fe] font-medium">TND {balance.toLocaleString(undefined, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })}</div>
             </div>
           </div>
-          <Badge variant="outline" className="text-[#039855] bg-[#ecfdf3] border-[#039855]">
-            Savings
-          </Badge>
         </div>
 
         <Table>
@@ -69,9 +69,22 @@ export default function Transactions({ balance, userId }: { balance: number; use
             {transactions.length > 0 ? (
               transactions.map((transaction) => (
                 <TableRow key={transaction.id}>
-                  <TableCell className={transaction.category === "Deposit" ? "text-[#12B76A]" : "text-[#F04438]"}>
-                    {transaction.category === "Deposit" ? "+ " : "- "}${Math.abs(transaction.amount).toFixed(2)}
-                  </TableCell>
+                  <TableCell
+  className={
+    ["Withdraw", "Transfer"].includes(transaction.category)
+      ? "text-[#F04438]" // red
+      : ["Deposit", "Funding Wallet"].includes(transaction.category)
+      ? "text-[#12B76A]" // green
+      : "text-gray-800" // fallback/default
+  }
+>
+  {["Deposit", "Funding Wallet"].includes(transaction.category) ? "+ " : "- "}
+  TND{" "}
+  {transaction.amount.toLocaleString(undefined, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })}
+</TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium">
                       <span
@@ -90,10 +103,21 @@ export default function Transactions({ balance, userId }: { balance: number; use
                     {format(new Date(transaction.date), "yyyy-MM-dd HH:mm")}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="rounded-full border">
-                      {transaction.category}
-                    </Badge>
-                  </TableCell>
+  <Badge
+    variant="outline"
+    className={`rounded-full border-none text-white font-medium px-3 py-1 ${
+      transaction.category === "Deposit"
+        ? "bg-[#12B76A]" // green
+        : transaction.category === "Funding Wallet"
+        ? "bg-[#EAB308]" // yellow
+        : transaction.category === "Withdraw" || transaction.category === "Transfer"
+        ? "bg-[#F04438]" // red
+        : "bg-gray-500"
+    }`}
+  >
+    {transaction.category}
+  </Badge>
+</TableCell>
                 </TableRow>
               ))
             ) : (

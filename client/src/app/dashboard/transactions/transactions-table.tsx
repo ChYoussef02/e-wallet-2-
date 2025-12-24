@@ -34,9 +34,23 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
           {transactions.map((transaction) => (
             <TableRow key={transaction.id}>
 
-              <TableCell className={transaction.category === "Deposit" ? "text-[#12B76A]" : "text-[#F04438]"}>
-                {transaction.category === "Deposit" ? "+ " : "- "}${Math.abs(transaction.amount).toFixed(2)}
-              </TableCell>
+<TableCell
+  className={
+    ["Withdraw", "Transfer"].includes(transaction.category)
+      ? "text-[#F04438]" // red
+      : ["Deposit", "Funding Wallet"].includes(transaction.category)
+      ? "text-[#12B76A]" // green
+      : "text-gray-800" // fallback/default
+  }
+>
+  {["Deposit", "Funding Wallet"].includes(transaction.category) ? "+ " : "- "}
+  TND{" "}
+  {transaction.amount.toLocaleString(undefined, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })}
+</TableCell>
+
               <TableCell>
                 <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium`}>
                   <span
@@ -54,10 +68,22 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
               <TableCell className="text-[#475467]">  {format(new Date(transaction.date), 'yyyy-MM-dd HH:mm')}
               </TableCell>
               <TableCell>
-                <Badge variant="outline" className="rounded-full border">
-                  {transaction.category}
-                </Badge>
-              </TableCell>
+  <Badge
+    variant="outline"
+    className={`rounded-full border-none text-white font-medium px-3 py-1 ${
+      transaction.category === "Deposit"
+        ? "bg-[#12B76A]" // green
+        : transaction.category === "Funding Wallet"
+        ? "bg-[#EAB308]" // yellow
+        : transaction.category === "Withdraw" || transaction.category === "Transfer"
+        ? "bg-[#F04438]" // red
+        : "bg-gray-500"
+    }`}
+  >
+    {transaction.category}
+  </Badge>
+</TableCell>
+
             </TableRow>
           ))}
         </TableBody>

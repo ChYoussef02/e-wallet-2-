@@ -46,7 +46,7 @@ const Benefits = () => {
         </div>
 
         {/* Feature 4 */}
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center" id="download">
           <Image src={financeIcon} alt="Financial Management" width={50} height={50} />
           <h3 className="font-bold text-lg mt-3 text-black">Easy Financial Management</h3>
           <p className="text-gray-600 mt-2 text-sm">
@@ -56,10 +56,10 @@ const Benefits = () => {
       </div>
 
       {/* Bottom Section */}
-      <div className="flex flex-col md:flex-row items-center justify-between mt-16">
+      <div className="flex flex-col md:flex-row items-center justify-between mt-16" >
         {/* Left Content */}
         <div className="md:w-1/2 text-center md:text-left">
-          <p className="text-orange-500 font-semibold">⭐ Anywhere, Anytime with CashEase</p>
+          <p className="text-orange-500 font-semibold">⭐ Anywhere, Anytime with E-wallet</p>
           <h2 className="text-3xl md:text-4xl font-bold mt-2 text-black">
             All Transactions Easily on Your Mobile
           </h2>

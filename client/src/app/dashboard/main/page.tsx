@@ -5,7 +5,6 @@ import MyBanks from "../../components/dashboard/MyBanks";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { jwtDecode } from "jwt-decode";
-import { useRouter } from "next/navigation";
 
 export default function WalletDashboard() {
   const [balance, setBalance] = useState<number>(0);
@@ -19,7 +18,6 @@ export default function WalletDashboard() {
     isRead: boolean;
   }
 
-  const router = useRouter();
 
   const token = localStorage.getItem("token");
   if (!token) {
@@ -32,27 +30,27 @@ export default function WalletDashboard() {
   const fullName = decodedToken?.fullName;
 
   useEffect(() => {
-    fetchNotifications(userId);
     fetchBalance(userId);
+    fetchNotifications(userId);
 
-    // Establish SSE connection
-    const eventSource = new EventSource(`http://localhost:5000/notifications/stream/${userId}`);
+  const eventSource = new EventSource(`http://localhost:5000/notifications/stream/${userId}`);
 
-    eventSource.onmessage = (event) => {
-      const newNotification: Notification = JSON.parse(event.data);
-      setNotifications((prev) => [newNotification, ...prev]);
+  eventSource.onmessage = (event) => {
+
+const newNotification = JSON.parse(event.data); console.log(event.data);
+      console.log("the new notification", newNotification);
+
+      setNotifications((prev) => {
+        console.log("Previous notifications:", prev);
+        return [newNotification, ...prev];
+      });
       setNotificationsCount((prev) => prev + 1);
-    };
+  };
 
-    eventSource.onerror = () => {
-      console.error("Error with SSE connection.");
-      eventSource.close();
-    };
+  return () => eventSource.close();
 
-    return () => {
-      eventSource.close();
-    };
-  }, []);
+
+}, []);
 
   async function fetchBalance(userId: number) {
     try {
@@ -123,10 +121,16 @@ export default function WalletDashboard() {
                 {notifications.length > 0 ? (
                   notifications.map((notification, index) => (
                     <div key={index} className="border-b py-2">
-                      <p className={`text-sm ${notification.isRead ? "text-gray-500" : "text-gray-800 font-medium"}`}>
-                        {notification.message}
-                      </p>
-                      <span className="text-xs text-gray-500">{new Date(notification.createdAt).toLocaleString()}</span>
+                      {notification.message.split('\n').map((line, i) => (
+  <p
+    key={i}
+    className={`text-sm ${notification.isRead ? "text-black-500" : "text-black-800 font-medium"}`}
+  >
+    {line}
+  </p>
+))}
+
+                      <span className="text-xs text-blue-500">{new Date(notification.createdAt).toLocaleString()}</span>
                     </div>
                   ))
                 ) : (
@@ -141,7 +145,7 @@ export default function WalletDashboard() {
       <div className="flex gap-6">
         <div className="flex-1 space-y-6">
           <BankAccounts balance={balance} />
-          <Transactions balance={balance} userId={userId} />
+          <Transactions balance={balance} userId={userId} fullName={fullName} />
         </div>
         <div className="w-80 flex-shrink-0">
           <MyBanks fullName={fullName} />

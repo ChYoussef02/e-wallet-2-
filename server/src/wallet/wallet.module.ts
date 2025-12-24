@@ -6,15 +6,28 @@ import { Wallet } from './entity/wallet.entity';
 import { UserModule } from '../user/user.module';
 import { Transaction } from 'src/wallet/dto/transaction.entities';
 import { Notification } from 'src/notification/entity/notification.entity';
-import { NotificationService } from 'src/notification/notification.service';
 import { TransactionFee } from './entity/transaction-fee.entity';
 import { TransactionVolume } from './entity/transaction-volume.entity';
 import { TotalBalance } from './entity/total-balance.entity';
+import { FeeStructure } from '../feeManagement/entity/feeStructure.entity';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Wallet, Transaction,Notification,TransactionFee,TransactionVolume,TotalBalance]), UserModule],
+  imports: [
+    TypeOrmModule.forFeature([
+      Wallet,
+      Transaction,
+      Notification,
+      TransactionFee,
+      TransactionVolume,
+      TotalBalance,
+      FeeStructure
+    ]),
+    UserModule,
+    NotificationModule,
+  ],
   controllers: [WalletController],
-  providers: [WalletService ,NotificationService],
+  providers: [WalletService],
   exports: [WalletService],
 })
 export class WalletModule {}

@@ -26,7 +26,7 @@ const features = [
 
 const FeaturesSection = () => {
   return (
-    <section className="relative py-20 bg-white">
+    <section className="relative py-20 bg-white" id="features">
       {/* Background div */}
 
 

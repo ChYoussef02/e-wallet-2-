@@ -7,4 +7,5 @@ export class TransactionFee {
 
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
   totalFeesCollected: number;
+
 }

@@ -6,7 +6,7 @@ export class Transaction {
   @PrimaryGeneratedColumn()
     id: number;
 
-    @Column()
+    @Column({ nullable: true })
     senderWalletId: number;
 
     @Column()
@@ -33,6 +33,20 @@ export class Transaction {
     @Column({ nullable: true })
     note?: string;
 
+    @Column({ nullable: true })
+    ipAddress?: string;
+
+    @Column({ nullable: true })
+    deviceId?: string;
+
+    @Column({ type: 'float', nullable: true })
+    score: number;
+
+    @Column({ default : false , nullable:true })
+    flagged : boolean ;
+
+    @Column({  nullable: true })
+    senderName : string ;
 
   @ManyToOne(() => Wallet, (wallet) => wallet.transactions, { onDelete: 'CASCADE' })
   wallet: Wallet;

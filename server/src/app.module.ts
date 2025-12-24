@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
@@ -9,6 +9,10 @@ import { WebhookModule } from './konnect/webhook/webhook.module';
 import { NotificationModule } from './notification/notification.module';
 import { TwilioModule } from './twilio/twilio.module';
 import { ChatModule } from './chat/chat.module';
+import { FeeStructureModule } from './feeManagement/feeManagement.module';
+import { CreateAdminSeed } from './auth/seeds/create-admin.seed';
+import { APP_GUARD } from '@nestjs/core';
+// import { RolesGuard } from './auth/guard/roles.guard';
 
 
 @Module({
@@ -16,6 +20,7 @@ import { ChatModule } from './chat/chat.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+
 
     TypeOrmModule.forRoot({
         type:'postgres',
@@ -36,9 +41,19 @@ import { ChatModule } from './chat/chat.module';
     NotificationModule,
     TwilioModule,
     ChatModule,
+    FeeStructureModule,
 
   ],
+  providers: [CreateAdminSeed ],
 
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  constructor(private readonly createAdminSeed: CreateAdminSeed) {}
+
+  // Implement the OnModuleInit lifecycle hook
+  async onModuleInit() {
+    await this.createAdminSeed.run();  // Run the seed when the module initializes
+  }
+}
+
 

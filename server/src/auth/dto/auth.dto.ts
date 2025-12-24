@@ -1,4 +1,5 @@
 import { IsEmail, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { Role } from "../enums/roles.enum";
 
 export class AuthDto {
   @IsString()
@@ -19,7 +20,8 @@ export class AuthDto {
   @IsOptional()
   password?: string;
 
-  /* @IsString()
- role:string; */
+  @IsString()
+  @IsOptional()
+   role:Role;
 
   }

@@ -11,7 +11,10 @@ export default function HomePage({ balance }: { balance: number }) {
       <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg">
         <CardContent className="p-6 flex flex-col items-center">
           <h3 className="text-lg font-medium">Total Balance</h3>
-          <div className="text-4xl font-bold mt-2">${balance.toLocaleString()}</div>
+          <div className="text-4xl font-bold mt-2">TND {balance.toLocaleString(undefined, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })}</div>
         </CardContent>
       </Card>
 

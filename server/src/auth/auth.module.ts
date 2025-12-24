@@ -7,17 +7,22 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../user/entities/user.entities'; // Import User entity
 import { WalletModule } from 'src/wallet/wallet.module';
 import { TwilioModule } from 'src/twilio/twilio.module';
+import { JwtStrategy } from './strategy';
+import { PassportModule } from '@nestjs/passport';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User]),
-    JwtModule.register({}),
+    JwtModule.register({
+      secret: process.env.JWT_SECRET, // Secret should be loaded from config/environment
+      signOptions: { expiresIn: '1h' },
+    }),
     ConfigModule,
     WalletModule,
     TwilioModule,
-
+    PassportModule.register({ defaultStrategy: 'jwt' }), // Registering Passport Module with JWT strategy
   ],
-  providers: [AuthService],
+  providers: [AuthService, JwtStrategy],
   controllers: [AuthController],
   exports: [AuthService],
 })
